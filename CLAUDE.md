@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-- `npm run dev` — dev server (Turbopack) on **port 3250**
+- `npm run dev` — dev server (Turbopack) on **port 8338**
 - `npm run build` — `next build --webpack`; webpack is forced because `@ducanh2912/next-pwa` doesn't hook into Turbopack
-- `npm run start` — production server on port 3250
+- `npm run start` — production server on port 8338
 - `npm run lint` — ESLint
 - `npx prisma migrate dev` — create/apply migrations; `npx prisma db seed` — seeds `admin` / `admin123` and a demo customer
 - `npx prisma generate` — regenerate the client after schema edits

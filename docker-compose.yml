@@ -33,11 +33,11 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-arcade}:${POSTGRES_PASSWORD:-arcade}@postgres:5432/${POSTGRES_DB:-arcade}?schema=public
       AUTH_SECRET: ${AUTH_SECRET}
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:8338}
     volumes:
       - backups:/app/backups
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_PORT:-8338}:3000"
     depends_on:
       postgres:
         condition: service_healthy
