@@ -134,6 +134,34 @@ docker compose run --rm -e NEW_PASSWORD migrate node prisma/set-password.mjs cre
 
 The app is at `http://localhost:8338` (set `APP_PORT` to change it).
 
+## ☁️ Change the port on a Google Cloud VM
+
+These steps move a running install to port 8338.
+
+**1. Move the app.** In the VM's SSH window, use the option that matches how it was installed.
+
+Installed with Docker Compose (run in the folder with `docker-compose.yml` and `.env`):
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/soorajacontec/arcade/main/change-port.sh
+bash change-port.sh
+```
+
+Installed with the installer: in `/opt/arcade/.env`, set `APP_PORT=8338` and update
+`NEXTAUTH_URL` to match, then run `sudo arcade start`.
+
+**2. Open the firewall** from Cloud Shell, using your own public IP. Add `--network=<name>`
+if the VM is not on the `default` network.
+
+```bash
+gcloud compute firewall-rules create allow-arcade-8338 --allow=tcp:8338 --source-ranges=<your-ip>/32
+```
+
+**3. Open** `http://<vm-external-ip>:8338`.
+
+If sign-in shows "There was a problem with the server configuration", check the application log
+and make sure `AUTH_SECRET` is set in `.env`.
+
 ## 🧑‍💻 Development
 
 Requires Node.js 24+, Docker and npm. The OCR and backup features also need `tesseract`,
