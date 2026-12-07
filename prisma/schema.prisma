@@ -1,0 +1,328 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  SALES
+  ACCOUNTS
+  MANAGER
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum PurchaseOrderStatus {
+  RECEIVED
+  CONFIRMED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum Currency {
+  QAR
+  AED
+  KWD
+  USD
+  GBP
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  username     String   @unique
+  passwordHash String
+  /// Sessions issued before the last password change are rejected.
+  passwordChangedAt DateTime?
+  role         Role     @default(SALES)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdQuotes   Quote[]   @relation("QuoteCreatedBy")
+  createdInvoices Invoice[] @relation("InvoiceCreatedBy")
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  name        String
+  contactName String?
+  email       String?
+  phone       String?
+  address     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  quotes         Quote[]
+  purchaseOrders PurchaseOrder[]
+  invoices       Invoice[]
+}
+
+model DocumentSequence {
+  id     String @id // e.g. "QUOTE-2026"
+  lastNo Int    @default(0)
+}
+
+/// Singleton row (application enforces at most one) holding the company
+/// letterhead and per-document-type terms used on Quote/PO/Invoice templates.
+model CompanySettings {
+  id           String   @id @default(cuid())
+  companyName  String   @default("")
+  /// Uploaded image, stored as a data URI (no external object storage configured).
+  logo         String?
+  /// Uploaded image shown as a faint background overlay on printed documents.
+  watermark    String?
+  address      String?
+  phone        String?
+  email        String?
+  taxId        String?
+  bankDetails  String?
+  quoteTerms   String?
+  poTerms      String?
+  invoiceTerms String?
+  updatedAt    DateTime @updatedAt
+}
+
+model Quote {
+  id          String      @id @default(cuid())
+  quoteNumber String      @unique
+  status      QuoteStatus @default(DRAFT)
+  currency    Currency    @default(QAR)
+  issueDate   DateTime    @default(now())
+  expiryDate  DateTime?
+  notes       String?
+  remarks     String?
+  subtotal       Decimal      @default(0) @db.Decimal(12, 3)
+  taxTotal       Decimal      @default(0) @db.Decimal(12, 3)
+  discountType   DiscountType @default(PERCENT)
+  discountValue  Decimal      @default(0) @db.Decimal(12, 3)
+  discountAmount Decimal      @default(0) @db.Decimal(12, 3)
+  total          Decimal      @default(0) @db.Decimal(12, 3)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  createdById String
+  createdBy   User   @relation("QuoteCreatedBy", fields: [createdById], references: [id])
+
+  // Revisions form a chain: a quote with a `revisedBy` is superseded and read-only.
+  revision     Int     @default(0)
+  revisionOfId String? @unique
+  revisionOf   Quote?  @relation("QuoteRevision", fields: [revisionOfId], references: [id])
+  revisedBy    Quote?  @relation("QuoteRevision")
+
+  lineItems      QuoteLineItem[]
+  purchaseOrders PurchaseOrder[]
+  invoices       Invoice[]
+}
+
+model QuoteLineItem {
+  id          String  @id @default(cuid())
+  quoteId     String
+  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Decimal @db.Decimal(12, 2)
+  unit        String  @default("")
+  unitPrice   Decimal @db.Decimal(12, 3)
+  taxRate     Decimal @default(0) @db.Decimal(5, 2)
+  lineTotal   Decimal @db.Decimal(12, 3)
+  sortOrder   Int     @default(0)
+}
+
+model PurchaseOrder {
+  id                  String              @id @default(cuid())
+  poNumber            String              @unique
+  customerPoReference String
+  status              PurchaseOrderStatus @default(RECEIVED)
+  currency            Currency            @default(QAR)
+  receivedDate        DateTime            @default(now())
+  notes               String?
+  total               Decimal             @default(0) @db.Decimal(12, 3)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  quoteId String
+  quote   Quote  @relation(fields: [quoteId], references: [id])
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  invoices Invoice[]
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique
+  status        InvoiceStatus @default(DRAFT)
+  currency      Currency      @default(QAR)
+  issueDate     DateTime      @default(now())
+  dueDate       DateTime?
+  notes         String?
+  subtotal       Decimal      @default(0) @db.Decimal(12, 3)
+  taxTotal       Decimal      @default(0) @db.Decimal(12, 3)
+  discountType   DiscountType @default(PERCENT)
+  discountValue  Decimal      @default(0) @db.Decimal(12, 3)
+  discountAmount Decimal      @default(0) @db.Decimal(12, 3)
+  total          Decimal      @default(0) @db.Decimal(12, 3)
+  amountPaid    Decimal       @default(0) @db.Decimal(12, 3)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  quoteId String?
+  quote   Quote?  @relation(fields: [quoteId], references: [id])
+
+  purchaseOrderId String?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+
+  createdById String
+  createdBy   User   @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
+
+  lineItems InvoiceLineItem[]
+  payments  Payment[]
+}
+
+model InvoiceLineItem {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Decimal @db.Decimal(12, 2)
+  unit        String  @default("")
+  unitPrice   Decimal @db.Decimal(12, 3)
+  taxRate     Decimal @default(0) @db.Decimal(5, 2)
+  lineTotal   Decimal @db.Decimal(12, 3)
+  sortOrder   Int     @default(0)
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  invoiceId String
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount    Decimal  @db.Decimal(12, 3)
+  paidDate  DateTime @default(now())
+  method    String?
+  reference String?
+  createdAt DateTime @default(now())
+}
+
+enum DocumentTemplateType {
+  QUOTE
+  INVOICE
+  RECEIPT
+}
+
+/// Per-document print layout. Blank logo/watermark fall back to CompanySettings.
+model DocumentTemplate {
+  type        DocumentTemplateType @id
+  logo        String?
+  headerImage String?
+  headerText  String?
+  footerImage String?
+  footerText  String?
+  watermark   String?
+  updatedAt   DateTime             @updatedAt
+}
+
+enum ArchiveType {
+  QUOTE
+  INVOICE
+  PURCHASE_ORDER
+  RECEIPT
+  WORK_COMPLETION_CERTIFICATE
+}
+
+/// Documents from before Arcade, typed in by an admin. Deliberately separate from the
+/// live Quote/Invoice tables so they never affect totals or numbering.
+model ArchiveRecord {
+  id           String      @id @default(cuid())
+  type         ArchiveType
+  number       String
+  documentDate DateTime
+  customerName String
+  amount       Decimal?    @db.Decimal(12, 3)
+  currency     Currency    @default(QAR)
+  status       String?
+  notes        String?
+  fileName     String?
+  /// Text read from the scanned file, so the archive can be searched by its contents.
+  ocrText      String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  file ArchiveFile?
+
+  @@unique([type, number])
+}
+
+/// Kept apart from the record so listing the archive never loads file contents.
+model ArchiveFile {
+  recordId String        @id
+  record   ArchiveRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  mimeType String
+  data     Bytes
+}
+
+/// Who did what, for the admin Log page. No foreign key to User, so history survives.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userName  String
+  action    String
+  details   String
+
+  @@index([createdAt])
+}
+
+/// The single message an admin can show to everyone (id is always "banner").
+model Banner {
+  id      String  @id
+  message String
+  tone      String  @default("info")
+  active    Boolean @default(false)
+  scroll    Boolean @default(false)
+  /// 1 (slowest) to 10 (fastest)
+  speed     Int     @default(4)
+  font      String  @default("sans")
+  /// text size in pixels
+  size      Int     @default(14)
+  textColor String  @default("#ffffff")
+  bgColor   String  @default("#2563eb")
+}
+
+/// When the server backs itself up (id is always "schedule").
+model BackupSchedule {
+  id        String    @id
+  frequency String    @default("off")
+  time      String    @default("02:00")
+  /// 0 = Sunday; used by the weekly schedule
+  weekday   Int       @default(0)
+  keep      Int       @default(14)
+  lastRunAt DateTime?
+  lastError String?
+}
