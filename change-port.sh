@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Run on the Google Cloud VM, from the folder with docker-compose.yml and .env:
 #   bash change-port.sh
-# Moves the app to port 8338.
+# Moves the app to port 8998.
 set -euo pipefail
 
-NEW=8338
+NEW=8998
 HOST=$(curl -fsS -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/access-configs/0/external-ip)
 
 [ -f docker-compose.yml ] && [ -f .env ] || { echo "ERROR: run this in the folder with docker-compose.yml and .env" >&2; exit 1; }
@@ -25,7 +25,8 @@ set_env() {
 set_env APP_PORT "$NEW"
 set_env NEXTAUTH_URL "http://$HOST:$NEW"
 
-$DOCKER compose up -d app
-$DOCKER compose port app 3000
+mkdir -p public
+$DOCKER compose up -d --build app
+$DOCKER compose port app 8998
 echo "Done (old settings saved in $backup)."
 echo "Now allow tcp:$NEW in the Google Cloud firewall, then open http://$HOST:$NEW"

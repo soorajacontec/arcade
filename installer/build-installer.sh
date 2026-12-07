@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 out="dist/arcade-installer-$(date +%Y%m%d).run"
-mkdir -p dist
+mkdir -p dist public   # public is not in the repository
 
 # Only what is listed here is shipped, so local settings, data and secrets stay behind.
 payload=(

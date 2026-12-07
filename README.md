@@ -108,7 +108,7 @@ ssh -t user@server 'sudo bash arcade-installer-*.run'
 ```
 
 The installer installs Docker, generates secrets in `/opt/arcade/.env`, asks for the admin
-password and serves the app on port 8338 (change with `--port` and `--url`).
+password and serves the app on port 8998 (change with `--port` and `--url`).
 
 | Command | Does |
 | --- | --- |
@@ -132,35 +132,41 @@ read -rs NEW_PASSWORD && export NEW_PASSWORD
 docker compose run --rm -e NEW_PASSWORD migrate node prisma/set-password.mjs create
 ```
 
-The app is at `http://localhost:8338` (set `APP_PORT` to change it).
+The app is at `http://localhost:8998` (set `APP_PORT` to change it).
 
-## ☁️ Change the port on a Google Cloud VM
+## ☁️ Run on a Google Cloud VM
 
-These steps move a running install to port 8338.
+The app is served on port 8998. The VM needs at least 8 GB free on `/var`.
 
-**1. Move the app.** In the VM's SSH window, use the option that matches how it was installed.
-
-Installed with Docker Compose (run in the folder with `docker-compose.yml` and `.env`):
+**1. Start the app.** In the VM's SSH window (AlmaLinux):
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/soorajacontec/arcade/main/change-port.sh
-bash change-port.sh
+sudo dnf -y install git
+git clone https://github.com/soorajacontec/arcade
+cd arcade
+sudo bash run-docker.sh
 ```
 
-Installed with the installer: in `/opt/arcade/.env`, set `APP_PORT=8338` and update
-`NEXTAUTH_URL` to match, then run `sudo arcade start`.
+The script installs Docker if needed, creates `.env` with random secrets, builds and starts
+the app, and asks for the admin password on the first run. It uses the VM's external IP; to use
+another address, run `sudo HOST=<address> bash run-docker.sh`.
 
 **2. Open the firewall** from Cloud Shell, using your own public IP. Add `--network=<name>`
 if the VM is not on the `default` network.
 
 ```bash
-gcloud compute firewall-rules create allow-arcade-8338 --allow=tcp:8338 --source-ranges=<your-ip>/32
+gcloud compute firewall-rules create allow-arcade-8998 --allow=tcp:8998 --source-ranges=<your-ip>/32
 ```
 
-**3. Open** `http://<vm-external-ip>:8338`.
+**3. Open** `http://<vm-external-ip>:8998`. Reserve the external IP as static so it does not change.
+
+**Already running on another port?**
+
+- Docker Compose: get the latest code, then run `bash change-port.sh` in the app's folder.
+- Installer: run a newer installer with `--port 8998 --url http://<vm-external-ip>:8998`.
 
 If sign-in shows "There was a problem with the server configuration", check the application log
-and make sure `AUTH_SECRET` is set in `.env`.
+(`sudo docker compose -p arcade logs app`) and make sure `AUTH_SECRET` is set in `.env`.
 
 ## 🧑‍💻 Development
 
@@ -176,7 +182,7 @@ cp .env.example .env     # set DATABASE_URL to port 5433 and a real AUTH_SECRET 
 npm install
 npx prisma migrate dev
 npx prisma db seed       # demo customer and admin / admin123 (development only)
-npm run dev              # http://localhost:8338
+npm run dev              # http://localhost:8998
 ```
 
 `npm run lint` runs ESLint. `npm run build` forces webpack because the PWA plugin does not
