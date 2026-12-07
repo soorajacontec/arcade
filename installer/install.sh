@@ -15,9 +15,9 @@ die()  { printf '\033[31mError: %s\033[0m\n' "$*" >&2; exit 1; }
 
 usage() {
   cat <<USAGE
-Usage: sudo bash $0 [--port 8080] [--url http://arcade.example.com:8080]
+Usage: sudo bash $0 [--port 8338] [--url http://arcade.example.com:8338]
 
-  --port  Port the app is served on (default 8080).
+  --port  Port the app is served on (default 8338).
   --url   Address people type to reach the app (default: this server's IP and port).
 
 The admin password is asked for on first install. For an unattended install,
@@ -101,7 +101,7 @@ if [ ! -f "$ENV_FILE" ]; then
   set_env POSTGRES_PASSWORD "$(random_hex 24)"
   set_env AUTH_SECRET "$(random_hex 32)"
 fi
-if [ -n "$PORT" ]; then set_env APP_PORT "$PORT"; elif [ -z "$(get_env APP_PORT)" ]; then set_env APP_PORT 8080; fi
+if [ -n "$PORT" ]; then set_env APP_PORT "$PORT"; elif [ -z "$(get_env APP_PORT)" ]; then set_env APP_PORT 8338; fi
 PORT=$(get_env APP_PORT)
 address=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1)
 if [ -n "$URL" ]; then set_env NEXTAUTH_URL "$URL"; elif [ -z "$(get_env NEXTAUTH_URL)" ]; then set_env NEXTAUTH_URL "http://${address:-localhost}:$PORT"; fi

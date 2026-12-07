@@ -108,7 +108,7 @@ ssh -t user@server 'sudo bash arcade-installer-*.run'
 ```
 
 The installer installs Docker, generates secrets in `/opt/arcade/.env`, asks for the admin
-password and serves the app on port 8080 (change with `--port` and `--url`).
+password and serves the app on port 8338 (change with `--port` and `--url`).
 
 | Command | Does |
 | --- | --- |
@@ -132,7 +132,7 @@ read -rs NEW_PASSWORD && export NEW_PASSWORD
 docker compose run --rm -e NEW_PASSWORD migrate node prisma/set-password.mjs create
 ```
 
-The app is at `http://localhost:3000` (set `APP_PORT` to change it).
+The app is at `http://localhost:8338` (set `APP_PORT` to change it).
 
 ## 🧑‍💻 Development
 
@@ -148,7 +148,7 @@ cp .env.example .env     # set DATABASE_URL to port 5433 and a real AUTH_SECRET 
 npm install
 npx prisma migrate dev
 npx prisma db seed       # demo customer and admin / admin123 (development only)
-npm run dev              # http://localhost:3250
+npm run dev              # http://localhost:8338
 ```
 
 `npm run lint` runs ESLint. `npm run build` forces webpack because the PWA plugin does not
